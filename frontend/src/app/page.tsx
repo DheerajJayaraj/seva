@@ -1,393 +1,286 @@
 ﻿"use client";
 
+import Link from "next/link";
+import { useQuery } from "@tanstack/react-query";
 import {
-  LayoutDashboard,
-  Workflow,
-  Compass,
-  Building2,
-  BriefcaseBusiness,
-  Users,
-  Lightbulb,
-  Settings,
-  Bell,
-  Plus,
   ArrowUpRight,
-  Search,
-  ChevronDown,
-  FileText,
+  Building2,
   Clock3,
+  Compass,
+  FileText,
+  Lightbulb,
+  Network,
+  Plus,
   TrendingUp,
-  Menu,
-  X,
+  Users,
+  Workflow,
 } from "lucide-react";
-import { useState } from "react";
+import { AppShell } from "@/components/layout/AppShell";
+import { useAuth } from "@/components/providers/AppProviders";
+import { apiRequest } from "@/lib/api";
 
-const navigation = [
-  { label: "Dashboard", icon: LayoutDashboard, active: true },
-  { label: "My Frameworks", icon: Workflow },
-  { label: "Explore Proposals", icon: Compass },
-  { label: "My Businesses", icon: Building2 },
-  { label: "Opportunities", icon: BriefcaseBusiness },
-  { label: "Participants", icon: Users },
-];
-
-const proposals = [
-  {
-    title: "Rural Clothing Manufacturing Network",
-    category: "Manufacturing",
-    description:
-      "A connected network of local fabric suppliers, tailoring units and distribution partners.",
-    status: "Developing",
-    participants: "6 interested",
-    progress: "Framework development",
-    icon: "✂",
-  },
-  {
-    title: "Community Food Processing Network",
-    category: "Food & Agriculture",
-    description:
-      "Connecting local agricultural producers with food processing and distribution opportunities.",
-    status: "Early idea",
-    participants: "3 interested",
-    progress: "Initial concept",
-    icon: "🌾",
-  },
-];
-
-function Sidebar({
-  mobileOpen,
-  onClose,
-}: {
-  mobileOpen: boolean;
-  onClose: () => void;
-}) {
-  return (
-    <>
-      {mobileOpen && (
-        <button
-          aria-label="Close navigation overlay"
-          className="sidebar-overlay"
-          onClick={onClose}
-        />
-      )}
-
-      <aside className={`sidebar ${mobileOpen ? "sidebar-open" : ""}`}>
-        <div className="brand">
-          <div className="brand-symbol">S</div>
-          <div>
-            <div className="brand-name">seva</div>
-            <div className="brand-caption">BUILD TOGETHER</div>
-          </div>
-          <button
-            className="mobile-close"
-            aria-label="Close menu"
-            onClick={onClose}
-          >
-            <X size={19} />
-          </button>
-        </div>
-
-        <div className="workspace-label">WORKSPACE</div>
-
-        <nav className="navigation">
-          {navigation.map((item) => (
-            <button
-              key={item.label}
-              className={`nav-item ${item.active ? "nav-active" : ""}`}
-              onClick={() => {
-                if (!item.active) {
-                  window.alert(`${item.label} is being developed.`);
-                }
-                onClose();
-              }}
-            >
-              <item.icon size={19} strokeWidth={1.8} />
-              <span>{item.label}</span>
-              {item.active && <span className="active-indicator" />}
-            </button>
-          ))}
-        </nav>
-
-        <div className="sidebar-bottom">
-          <div className="sidebar-help">
-            <div className="help-icon">
-              <Lightbulb size={20} />
-            </div>
-            <strong>Have an idea?</strong>
-            <p>Start building your next business framework.</p>
-            <button
-              onClick={() =>
-                window.alert("Framework Builder will be implemented next.")
-              }
-            >
-              Start creating <ArrowUpRight size={15} />
-            </button>
-          </div>
-
-          <button className="nav-item settings-item">
-            <Settings size={19} />
-            <span>Settings</span>
-          </button>
-
-          <div className="user-profile">
-            <div className="avatar">DJ</div>
-            <div className="user-info">
-              <strong>Workspace Owner</strong>
-              <span>Personal account</span>
-            </div>
-            <ChevronDown size={16} />
-          </div>
-        </div>
-      </aside>
-    </>
-  );
-}
+type DashboardResponse = {
+  authenticated: boolean;
+  stats: {
+    my_frameworks: number;
+    published_proposals: number;
+    interested_participants: number;
+    pending_applications: number;
+    my_businesses?: number;
+    open_opportunities?: number;
+  };
+  frameworks: Array<{
+    id: string;
+    title: string;
+    category: string;
+    description: string;
+    status: string;
+    visibility: string;
+    node_count: number;
+    version: number;
+  }>;
+  platform: {
+    businesses: number;
+    open_opportunities: number;
+    published_proposals: number;
+  };
+};
 
 export default function Dashboard() {
-  const [mobileOpen, setMobileOpen] = useState(false);
+  const { user } = useAuth();
+
+  const { data } = useQuery({
+    queryKey: ["dashboard", user?.id],
+    queryFn: () => apiRequest<DashboardResponse>("/api/dashboard"),
+  });
+
+  const pad = (n: number) => String(n).padStart(2, "0");
 
   return (
-    <main className="app-shell">
-      <Sidebar
-        mobileOpen={mobileOpen}
-        onClose={() => setMobileOpen(false)}
-      />
-
-      <section className="main-content">
-        <header className="topbar">
-          <button
-            className="mobile-menu"
-            aria-label="Open navigation"
-            onClick={() => setMobileOpen(true)}
-          >
-            <Menu size={22} />
-          </button>
-
-          <div className="breadcrumb">
-            Workspace <span>/</span> <strong>Dashboard</strong>
+    <AppShell breadcrumb="Dashboard">
+      <section className="welcome-section">
+        <div>
+          <div className="eyebrow">
+            {user ? `WELCOME BACK, ${user.full_name.toUpperCase()}` : "YOUR ENTREPRENEURIAL WORKSPACE"}
           </div>
+          <h1>Build something meaningful.</h1>
+          <p>
+            Turn your ideas into modular blueprints. Connect rural micro-businesses, suppliers, and
+            real commercial opportunities.
+          </p>
+        </div>
 
-          <div className="topbar-actions">
-            <button className="icon-button" aria-label="Search">
-              <Search size={19} />
-            </button>
-            <button className="icon-button notification-button" aria-label="Notifications">
-              <Bell size={19} />
-              <span />
-            </button>
-            <div className="topbar-avatar">DJ</div>
+        <Link href="/frameworks/new" className="primary-button">
+          <Plus size={18} /> Create framework
+        </Link>
+      </section>
+
+      {user && user.onboarding_status === "pending" && (
+        <div className="alert-banner alert-info" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
+          <span>Complete your quick 1-minute onboarding to personalize business matches and recommendations.</span>
+          <Link href="/onboarding" className="secondary-compact">
+            Start onboarding <ArrowUpRight size={14} />
+          </Link>
+        </div>
+      )}
+
+      <section className="stats-grid">
+        <div className="stat-card">
+          <div className="stat-top">
+            <span>{user ? "My frameworks" : "Published proposals"}</span>
+            <Workflow size={19} />
           </div>
-        </header>
+          <div className="stat-value">{pad(data?.stats.my_frameworks ?? 0)}</div>
+          <div className="stat-foot">
+            <span className="stat-dot green-dot" /> {user ? "Blueprints you own or joined" : "Public ecosystem drafts"}
+          </div>
+        </div>
 
-        <div className="dashboard-container">
-          <section className="welcome-section">
-            <div>
-              <div className="eyebrow">YOUR ENTREPRENEURIAL WORKSPACE</div>
-              <h1>Build something meaningful.</h1>
-              <p>
-                Turn your ideas into frameworks. Connect people, businesses
-                and opportunities.
-              </p>
-            </div>
+        <div className="stat-card">
+          <div className="stat-top">
+            <span>Published proposals</span>
+            <FileText size={19} />
+          </div>
+          <div className="stat-value">{pad(data?.stats.published_proposals ?? 0)}</div>
+          <div className="stat-foot">Available for discovery</div>
+        </div>
 
-            <button
-              className="primary-button"
-              onClick={() =>
-                window.alert("The interactive Framework Builder is coming next.")
-              }
-            >
-              <Plus size={18} /> Create framework
-            </button>
-          </section>
+        <div className="stat-card">
+          <div className="stat-top">
+            <span>{user ? "Active collaborators" : "Registered businesses"}</span>
+            <Users size={19} />
+          </div>
+          <div className="stat-value">{pad(data?.stats.interested_participants ?? 0)}</div>
+          <div className="stat-foot">
+            {user ? "Across your owned blueprints" : "Connected rural enterprises"}
+          </div>
+        </div>
 
-          <section className="stats-grid">
-            <div className="stat-card">
-              <div className="stat-top">
-                <span>My frameworks</span>
-                <Workflow size={19} />
-              </div>
-              <div className="stat-value">02</div>
-              <div className="stat-foot">
-                <span className="stat-dot green-dot" /> Ideas in development
-              </div>
-            </div>
-
-            <div className="stat-card">
-              <div className="stat-top">
-                <span>Published proposals</span>
-                <FileText size={19} />
-              </div>
-              <div className="stat-value">01</div>
-              <div className="stat-foot">Available for discovery</div>
-            </div>
-
-            <div className="stat-card">
-              <div className="stat-top">
-                <span>Interested participants</span>
-                <Users size={19} />
-              </div>
-              <div className="stat-value">09</div>
-              <div className="stat-foot">Across your frameworks</div>
-            </div>
-
-            <div className="stat-card">
-              <div className="stat-top">
-                <span>Pending applications</span>
-                <Clock3 size={19} />
-              </div>
-              <div className="stat-value">03</div>
-              <div className="stat-foot">
-                <span className="stat-dot amber-dot" /> Awaiting your review
-              </div>
-            </div>
-          </section>
-
-          <section className="content-grid">
-            <div className="proposals-section">
-              <div className="section-heading">
-                <div>
-                  <h2>Your frameworks</h2>
-                  <p>Ideas you are currently developing.</p>
-                </div>
-                <button className="text-button">
-                  View all <ArrowUpRight size={16} />
-                </button>
-              </div>
-
-              <div className="proposal-list">
-                {proposals.map((proposal) => (
-                  <article className="proposal-card" key={proposal.title}>
-                    <div className="proposal-main">
-                      <div className="proposal-icon">{proposal.icon}</div>
-                      <div className="proposal-details">
-                        <div className="proposal-meta">
-                          <span>{proposal.category}</span>
-                          <span className="meta-separator">·</span>
-                          <span>{proposal.progress}</span>
-                        </div>
-                        <h3>{proposal.title}</h3>
-                        <p>{proposal.description}</p>
-                        <div className="proposal-footer">
-                          <span className="status-label">
-                            <span className="stat-dot green-dot" />
-                            {proposal.status}
-                          </span>
-                          <span>{proposal.participants}</span>
-                        </div>
-                      </div>
-                      <button
-                        className="card-arrow"
-                        aria-label={`Open ${proposal.title}`}
-                      >
-                        <ArrowUpRight size={19} />
-                      </button>
-                    </div>
-                  </article>
-                ))}
-              </div>
-
-              <div className="activity-heading">
-                <div>
-                  <h2>Continue building</h2>
-                  <p>Pick up where your ideas begin.</p>
-                </div>
-              </div>
-
-              <div className="continue-card">
-                <div className="continue-icon">
-                  <TrendingUp size={21} />
-                </div>
-                <div className="continue-details">
-                  <strong>Develop your next framework</strong>
-                  <span>
-                    Add nodes, connect businesses and invite participants.
-                  </span>
-                </div>
-                <button
-                  className="continue-action"
-                  onClick={() =>
-                    window.alert("Framework Builder will be implemented next.")
-                  }
-                >
-                  Start <ArrowUpRight size={16} />
-                </button>
-              </div>
-            </div>
-
-            <aside className="right-column">
-              <div className="quick-actions">
-                <h2>Quick actions</h2>
-                <p>What would you like to do?</p>
-
-                <button
-                  className="quick-action"
-                  onClick={() =>
-                    window.alert("Framework Builder will be implemented next.")
-                  }
-                >
-                  <span className="quick-icon green-bg">
-                    <Plus size={19} />
-                  </span>
-                  <span>
-                    <strong>Create a framework</strong>
-                    <small>Turn an idea into a visual structure</small>
-                  </span>
-                  <ArrowUpRight size={17} />
-                </button>
-
-                <button
-                  className="quick-action"
-                  onClick={() =>
-                    window.alert("Proposal discovery is coming soon.")
-                  }
-                >
-                  <span className="quick-icon beige-bg">
-                    <Compass size={19} />
-                  </span>
-                  <span>
-                    <strong>Explore proposals</strong>
-                    <small>Discover ideas from other entrepreneurs</small>
-                  </span>
-                  <ArrowUpRight size={17} />
-                </button>
-
-                <button
-                  className="quick-action"
-                  onClick={() =>
-                    window.alert("Business registration is coming soon.")
-                  }
-                >
-                  <span className="quick-icon blue-bg">
-                    <Building2 size={19} />
-                  </span>
-                  <span>
-                    <strong>Register a business</strong>
-                    <small>Showcase your business capabilities</small>
-                  </span>
-                  <ArrowUpRight size={17} />
-                </button>
-              </div>
-
-              <div className="insight-card">
-                <div className="insight-icon">
-                  <Lightbulb size={20} />
-                </div>
-                <h3>Ideas grow through connections.</h3>
-                <p>
-                  Build your framework, invite people with the right skills
-                  and let your proposal find its potential.
-                </p>
-              </div>
-            </aside>
-          </section>
-
-          <footer className="dashboard-footer">
-            <span>SEVA · BUILD TOGETHER</span>
-            <span>Entrepreneurial possibilities, connected.</span>
-          </footer>
+        <div className="stat-card">
+          <div className="stat-top">
+            <span>{user ? "Pending reviews & invites" : "Open opportunities"}</span>
+            <Clock3 size={19} />
+          </div>
+          <div className="stat-value">{pad(data?.stats.pending_applications ?? 0)}</div>
+          <div className="stat-foot">
+            <span className="stat-dot amber-dot" /> {user ? "Awaiting action" : "Accepting applications"}
+          </div>
         </div>
       </section>
-    </main>
+
+      <section className="content-grid">
+        <div className="proposals-section">
+          <div className="section-heading">
+            <div>
+              <h2>{user ? "Your frameworks" : "Featured public blueprints"}</h2>
+              <p>
+                {user
+                  ? "Blueprints you are currently building or collaborating on."
+                  : "Explore how rural businesses connect inside SEVA."}
+              </p>
+            </div>
+            <Link href={user ? "/frameworks" : "/explore"} className="text-button" style={{ textDecoration: "none" }}>
+              View all <ArrowUpRight size={16} />
+            </Link>
+          </div>
+
+          <div className="proposal-list">
+            {data?.frameworks.length ? (
+              data.frameworks.map((bp) => (
+                <article className="proposal-card" key={bp.id}>
+                  <div className="proposal-main">
+                    <div className="proposal-icon">
+                      <Workflow size={19} color="#286b50" />
+                    </div>
+                    <div className="proposal-details">
+                      <div className="proposal-meta">
+                        <span>{bp.category}</span>
+                        <span className="meta-separator">·</span>
+                        <span>v{bp.version}</span>
+                        <span className="meta-separator">·</span>
+                        <span>{bp.node_count} modules</span>
+                      </div>
+                      <h3>{bp.title}</h3>
+                      <p>{bp.description || "Modular business blueprint."}</p>
+                      <div className="proposal-footer">
+                        <span className="status-label">
+                          <span className="stat-dot green-dot" />
+                          {bp.status}
+                        </span>
+                        <span>{bp.visibility.replaceAll("_", " ")}</span>
+                      </div>
+                    </div>
+                    <Link
+                      href={`/frameworks/${bp.id}`}
+                      className="card-arrow"
+                      aria-label={`Open ${bp.title}`}
+                    >
+                      <ArrowUpRight size={19} />
+                    </Link>
+                  </div>
+                </article>
+              ))
+            ) : (
+              <div className="empty-state">
+                <h3>No blueprints yet</h3>
+                <p>Start by creating a visual framework for your business idea or supply chain.</p>
+                <Link href="/frameworks/new" className="primary-button">
+                  <Plus size={16} /> Create framework
+                </Link>
+              </div>
+            )}
+          </div>
+
+          <div className="activity-heading">
+            <div>
+              <h2>Continue building</h2>
+              <p>Move from isolated operations to connected ecosystems.</p>
+            </div>
+          </div>
+
+          <div className="continue-card">
+            <div className="continue-icon">
+              <TrendingUp size={21} />
+            </div>
+            <div className="continue-details">
+              <strong>Develop your next framework</strong>
+              <span>
+                Add modules, discover compatible partners, and publish revisions with version history.
+              </span>
+            </div>
+            <Link href="/frameworks/new" className="continue-action" style={{ textDecoration: "none" }}>
+              Start <ArrowUpRight size={16} />
+            </Link>
+          </div>
+        </div>
+
+        <aside className="right-column">
+          <div className="quick-actions">
+            <h2>Quick actions</h2>
+            <p>What would you like to do?</p>
+
+            <Link href="/frameworks/new" className="quick-action" style={{ textDecoration: "none" }}>
+              <span className="quick-icon green-bg">
+                <Plus size={19} />
+              </span>
+              <span>
+                <strong>Create a framework</strong>
+                <small>Turn an idea into a visual structure</small>
+              </span>
+              <ArrowUpRight size={17} />
+            </Link>
+
+            <Link href="/explore" className="quick-action" style={{ textDecoration: "none" }}>
+              <span className="quick-icon beige-bg">
+                <Compass size={19} />
+              </span>
+              <span>
+                <strong>Explore proposals</strong>
+                <small>Discover published networks & apply</small>
+              </span>
+              <ArrowUpRight size={17} />
+            </Link>
+
+            <Link href="/businesses/new" className="quick-action" style={{ textDecoration: "none" }}>
+              <span className="quick-icon blue-bg">
+                <Building2 size={19} />
+              </span>
+              <span>
+                <strong>Register a business</strong>
+                <small>Showcase capabilities & requirements</small>
+              </span>
+              <ArrowUpRight size={17} />
+            </Link>
+
+            <Link href="/ecosystems" className="quick-action" style={{ textDecoration: "none" }}>
+              <span className="quick-icon green-bg">
+                <Network size={19} />
+              </span>
+              <span>
+                <strong>View macro ecosystems</strong>
+                <small>Link micro-blueprints into chains</small>
+              </span>
+              <ArrowUpRight size={17} />
+            </Link>
+          </div>
+
+          <div className="insight-card">
+            <div className="insight-icon">
+              <Lightbulb size={20} />
+            </div>
+            <h3>Ideas grow through connections.</h3>
+            <p>
+              {data?.platform.businesses ?? 0} businesses and {data?.platform.open_opportunities ?? 0} open
+              opportunities are active in SEVA right now.
+            </p>
+          </div>
+        </aside>
+      </section>
+
+      <footer className="dashboard-footer">
+        <span>SEVA · BUILD TOGETHER</span>
+        <span>Entrepreneurial possibilities, connected.</span>
+      </footer>
+    </AppShell>
   );
 }
-
